@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
+from scripts.raster import Canvas, ProofFont
 from fontTools.pens.boundsPen import BoundsPen
 from ufoLib2 import Font
 from test_curves import segments, sub, cross, norm
@@ -90,7 +91,6 @@ class GridTokenTests(unittest.TestCase):
                         self.assertFalse(cross(ab,ca)*cross(ab,da)<-1e-8 and cross(cd,ac)*cross(cd,bc)<-1e-8,(variant,glyph.name,'crossed contours'))
 
     def test_q45_alternative(self):
-        from PIL import Image,ImageDraw,ImageFont
         path=STUDY/'q-tail/ConfiniumMono-GridToken-Q45.ttf'
         base=TTFont(STUDY/'fonts/ConfiniumMono-GridToken-Grid.ttf'); alt=TTFont(path)
         for name in alt.getGlyphOrder():
@@ -104,12 +104,12 @@ class GridTokenTests(unittest.TestCase):
         self.assertEqual(len(diagonals),2)
         for a,b in diagonals:
             self.assertAlmostEqual((b[1]-a[1])/(b[0]-a[0]),-1,places=5)
-        font=ImageFont.truetype(str(path),1000)
-        im=Image.new('L',(800,1000)); ImageDraw.Draw(im).text((0,800),'Q',font=font,fill=255,anchor='ls')
-        self.assertEqual(im.getpixel((500,740)),255,'attachment must not subtract bowl ink')
-        self.assertEqual(im.getpixel((400,400)),0,'counter remains clear')
-        self.assertEqual(im.getpixel((650,880)),255,'tail extends down and right')
-        self.assertEqual(im.getpixel((400,880)),0,'no centred tail')
+        font=ProofFont(path, 1000)
+        im=Canvas(800, 1000); im.text(0, 800, 'Q', font)
+        self.assertEqual(im.pixel(500,740),255,'attachment must not subtract bowl ink')
+        self.assertEqual(im.pixel(400,400),0,'counter remains clear')
+        self.assertEqual(im.pixel(650,880),255,'tail extends down and right')
+        self.assertEqual(im.pixel(400,880),0,'no centred tail')
         hbfont=hb.Font(hb.Face(path.read_bytes())); hbfont.scale=(1000,1000)
         for kern in (False,True):
             buf=hb.Buffer(); buf.add_str('OQ0Q'*20); buf.guess_segment_properties()
@@ -119,17 +119,16 @@ class GridTokenTests(unittest.TestCase):
 
     def test_zero_counter_and_q_tail(self):
         import math
-        from PIL import Image,ImageDraw,ImageFont
         for variant,p in module.parameters():
-            font=ImageFont.truetype(str(STUDY/f'fonts/ConfiniumMono-GridToken-{variant}.ttf'),1000)
+            font=ProofFont(STUDY/f'fonts/ConfiniumMono-GridToken-{variant}.ttf', 1000)
             for char in 'O0Q':
-                image=Image.new('L',(800,1000)); ImageDraw.Draw(image).text((0,800),char,font=font,fill=255,anchor='ls')
+                image=Canvas(800, 1000); image.text(0, 800, char, font)
                 # A single white central void; no marker in either O or zero.
-                self.assertEqual(image.getpixel((400,400)),0)
-                self.assertEqual(image.getpixel((592,860)),255 if char=='Q' else 0)
-                self.assertEqual(image.getpixel((400,860)),0)
+                self.assertEqual(image.pixel(400,400),0)
+                self.assertEqual(image.pixel(592,860),255 if char=='Q' else 0)
+                self.assertEqual(image.pixel(400,860),0)
                 if char=='Q':
-                    self.assertEqual(image.getpixel((500,740)),255,'attachment must not subtract bowl ink')
+                    self.assertEqual(image.pixel(500,740),255,'attachment must not subtract bowl ink')
             ufo=Font.open(STUDY/f'sources/ConfiniumMono-GridToken-{variant}.ufo')
             expected_contours={
                 **{g:1 for g in 'CEFGHIJKLMNSTUVWXYZ'},
@@ -171,7 +170,7 @@ class GridTokenTests(unittest.TestCase):
                 ('5',160,400,255,'5 left stem solid'),
                 ('2',640,400,255,'2 middle right turn solid'),
             ]:
-                im=Image.new('L',(800,1000)); ImageDraw.Draw(im).text((0,800),ch,font=font,fill=255,anchor='ls')
-                self.assertEqual(im.getpixel((px,py)),val,(variant,msg))
+                im=Canvas(800, 1000); im.text(0, 800, ch, font)
+                self.assertEqual(im.pixel(px,py),val,(variant,msg))
 
 if __name__=='__main__': unittest.main()

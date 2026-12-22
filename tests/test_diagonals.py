@@ -4,9 +4,9 @@ import math
 import sys
 from pathlib import Path
 import unittest
-from PIL import Image,ImageDraw,ImageFont
 from ufoLib2 import Font
 from fontTools.ttLib import TTFont
+from scripts.raster import Canvas, ProofFont
 from fontTools.pens.boundsPen import BoundsPen
 import uharfbuzz as hb
 from test_curves import segments,sub,norm
@@ -91,17 +91,17 @@ class DiagonalTests(unittest.TestCase):
     def test_clear_counter_attachment_and_progressive_ink(self):
         previous={}
         for t in module.config()['normal_thicknesses']:
-            font=ImageFont.truetype(str(module.binary(t)),1000)
+            font=ProofFont(module.binary(t), 1000)
             for char in 'QY':
-                im=Image.new('L',(800,1100)); ImageDraw.Draw(im).text((0,850),char,font=font,fill=255,anchor='ls')
-                ink=sum(im.get_flattened_data())
+                im=Canvas(800, 1100); im.text(0, 850, char, font)
+                ink=im.ink()
                 if char in previous: self.assertGreater(ink,previous[char])
                 previous[char]=ink
                 if char=='Q':
-                    self.assertEqual(im.getpixel((400,450)),0,'counter must remain clear')
-                    self.assertEqual(im.getpixel((500,790)),255,'no ink cancellation at tail attachment')
-                    self.assertEqual(im.getpixel((650,930)),255,'visible right-descending tail')
+                    self.assertEqual(im.pixel(400,450),0,'counter must remain clear')
+                    self.assertEqual(im.pixel(500,790),255,'no ink cancellation at tail attachment')
+                    self.assertEqual(im.pixel(650,930),255,'visible right-descending tail')
                 else:
-                    self.assertEqual(im.getpixel((400,800)),255,'lower stem unchanged')
+                    self.assertEqual(im.pixel(400,800),255,'lower stem unchanged')
 
 if __name__=='__main__': unittest.main()

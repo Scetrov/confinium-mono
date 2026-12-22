@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
+from scripts.raster import Canvas, ProofFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.boundsPen import BoundsPen
 
@@ -76,13 +77,12 @@ class PilotTests(unittest.TestCase):
                 self.assertEqual(static['glyf'][glyph].getCoordinates(static['glyf'])[0],expected)
 
     def test_progressive_ink(self):
-        from PIL import Image,ImageFont,ImageDraw
         previous={}
         for style in STYLES:
-            font=ImageFont.truetype(str(ROOT/f'fonts/ConfiniumMono-{style}.ttf'),200)
+            font=ProofFont(ROOT/f'fonts/ConfiniumMono-{style}.ttf', 200)
             for char in 'HO0Qgyces':
-                image=Image.new('L',(200,250)); ImageDraw.Draw(image).text((0,190),char,font=font,fill=255,anchor='ls')
-                ink=sum(image.get_flattened_data())
+                image=Canvas(200, 250); image.text(0, 190, char, font)
+                ink=image.ink()
                 if char in previous: self.assertGreater(ink,previous[char],(style,char))
                 previous[char]=ink
 

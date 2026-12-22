@@ -3,8 +3,8 @@ from pathlib import Path
 
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
-from PIL import Image, ImageDraw, ImageFont
 
+from raster import Canvas, ProofFont
 from variable_repertoire import BINARY, GRID
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -25,28 +25,25 @@ def favicon():
 ''', encoding='utf-8')
 
 
-def banner():
-    image = Image.new('RGB', (1200, 630), PAPER)
-    draw = ImageDraw.Draw(image)
-    panel = (48, 48, 1151, 581)
-    draw.rectangle(panel, fill='#1f2335')
+def banner(path=ASSETS / 'social-banner.png'):
+    image = Canvas(1200, 630, PAPER)
+    image.rectangle(48, 48, 1151, 581, '#555e80')
+    image.rectangle(49, 49, 1150, 580, '#1f2335')
     for x in range(76, 1151, 32):
-        draw.line((x, 48, x, 581), fill='#292e42')
+        image.rectangle(x, 49, x, 580, '#292e42')
     for y in range(64, 581, 32):
-        draw.line((48, y, 1151, y), fill='#292e42')
-    draw.rectangle(panel, outline='#555e80')
-    draw.line((76, 147, 198, 147), fill=ACCENT, width=3)
+        image.rectangle(49, y, 1150, y, '#292e42')
+    image.rectangle(76, 146, 198, 148, ACCENT)
 
-    bold = ImageFont.truetype(str(GRID), 88)
-    mono = ImageFont.truetype(str(BINARY), 88)
-    mono.set_variation_by_axes([300])
-    info = ImageFont.truetype(str(BINARY), 28)
+    bold = ProofFont(GRID, 88)
+    mono = ProofFont(BINARY, 88, variations=(300,))
+    info = ProofFont(BINARY, 28)
     title = 'Confinium '
-    draw.text((76, 338), title, font=bold, anchor='ls', fill=INK)
-    draw.text((76 + draw.textlength(title, font=bold), 338), 'Mono', font=mono, anchor='ls', fill=ACCENT)
-    draw.text((76, 412), 'An original geometric monospace.', font=info, anchor='ls', fill=INK)
-    draw.text((76, 520), 'VARIABLE WEIGHTS   /   800-UNIT CELL', font=info, anchor='ls', fill=ACCENT)
-    image.save(ASSETS / 'social-banner.png', optimize=True)
+    image.text(76, 338, title, bold, INK)
+    image.text(76 + bold.text_width(title), 338, 'Mono', mono, ACCENT)
+    image.text(76, 412, 'An original geometric monospace.', info, INK)
+    image.text(76, 520, 'VARIABLE WEIGHTS   /   800-UNIT CELL', info, ACCENT)
+    image.save(path)
 
 
 if __name__ == '__main__':
