@@ -130,8 +130,8 @@ The lowercase x is not drawn yet, so its height cannot yet be verified.
 Requires Python 3.11+ and `uv`. `uv.lock` pins direct and transitive dependencies
 with artifact hashes; this cut was built with Python 3.13 on Linux. Package
 versions were checked against PyPI on 2026-11-20. No custom font compiler is used:
-fontmake/ufo2ft/fontTools compile the sources; HarfBuzz checks shaping; Pillow's
-FreeType renderer produces the PNG proofs.
+fontmake/ufo2ft/fontTools compile the sources; HarfBuzz checks shaping;
+FreeType rasterizes the proofs and PyPNG writes them to disk.
 
 ```sh
 uv sync --locked

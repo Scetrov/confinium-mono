@@ -3,8 +3,8 @@ import importlib.util
 import sys
 from pathlib import Path
 import unittest
-from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
+from scripts.raster import Canvas, ProofFont
 import uharfbuzz as hb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,16 +33,16 @@ class HollowTests(unittest.TestCase):
         hb.shape(hbfont, buf, {'kern': False})
         self.assertEqual(len(buf.glyph_positions), 12)
         self.assertTrue(all(p.x_advance == 800 and p.x_offset == 0 for p in buf.glyph_positions))
-        # Verify hollow interior on H stem (x=160, y_ufo=400 -> pil y=400) is white, while outer wall (x=94) is black.
-        f_hollow = ImageFont.truetype(str(hollow_path), 1000)
-        f_solid = ImageFont.truetype(str(solid_path), 1000)
-        im_h = Image.new('L', (800, 1000))
-        im_s = Image.new('L', (800, 1000))
-        ImageDraw.Draw(im_h).text((0, 800), 'H', font=f_hollow, fill=255, anchor='ls')
-        ImageDraw.Draw(im_s).text((0, 800), 'H', font=f_solid, fill=255, anchor='ls')
-        self.assertEqual(im_h.getpixel((94, 400)), 255, 'outer wall solid')
-        self.assertEqual(im_h.getpixel((160, 400)), 0, 'interior stem hollowed')
-        self.assertLess(sum(im_h.get_flattened_data()), sum(im_s.get_flattened_data()))
+        # Verify hollow interior on H stem (x=160, y_ufo=400 -> raster y=400) is white, while outer wall (x=94) is black.
+        f_hollow = ProofFont(hollow_path, 1000)
+        f_solid = ProofFont(solid_path, 1000)
+        im_h = Canvas(800, 1000)
+        im_s = Canvas(800, 1000)
+        im_h.text(0, 800, 'H', f_hollow)
+        im_s.text(0, 800, 'H', f_solid)
+        self.assertEqual(im_h.pixel(94, 400), 255, 'outer wall solid')
+        self.assertEqual(im_h.pixel(160, 400), 0, 'interior stem hollowed')
+        self.assertLess(im_h.ink(), im_s.ink())
 
 
 if __name__ == '__main__':
